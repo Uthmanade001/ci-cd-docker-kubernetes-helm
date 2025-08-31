@@ -1,0 +1,63 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v2
+        with:
+         username: ${{ secrets.DOCKERHUB_USERNAME }}
+         password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v3
+        with:
+          context: ./src/frontend
+          push: true
+          tags: ${{ secrets.REGISTRY_URL }}/frontend:${{ github.sha }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v3
+        with:
+          context: ./src/backend
+          push: true
+          tags: ${{ secrets.REGISTRY_URL }}/backend:${{ github.sha }}
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: v3.11.2
+
+      # Configure kubeconfig (for example using AWS CLI or Azure CLI)
+      # - name: Configure kubeconfig
+      #   run: |
+      #     aws eks update-kubeconfig --region ${{ secrets.AWS_REGION }} --name ${{ secrets.EKS_CLUSTER_NAME }}
+
+      - name: Deploy to Kubernetes using Helm
+        run: |
+          helm upgrade --install myapp helm/myapp             --set frontend.image.repository=${{ secrets.REGISTRY_URL }}/frontend,frontend.image.tag=${{ github.sha }}             --set backend.image.repository=${{ secrets.REGISTRY_URL }}/backend,backend.image.tag=${{ github.sha }}

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+        - name: myapp-container
+          image: uthman1/myapp:v2
+          ports:
+            - containerPort: 3000
+
+
+
+389890955868.dkr.ecr.eu-west-2.amazonaws.com/myapp@sha256:a91206a2df4e238821cef3105cdd4275b58026e690f9ab4b6f1be2874a0bfa05
